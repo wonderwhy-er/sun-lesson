@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kāpēc mums vajadzīga saule?</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f5f0; --surface: #ffffff; --border: #e0e0d8; --text: #1a1a1a; --dim: #5a5a5a;
+  --accent: #00875a; --accent2: #0066cc; --danger: #cc2244; --warn: #c47a00; --purple: #6b3fa0;
+  --font-display: 'Outfit', system-ui, sans-serif;
+  --font-mono: 'Space Mono', 'SF Mono', monospace;
+  --space-xs: 6px; --space-sm: 12px; --space-md: 20px; --space-lg: 28px; --space-xl: 50px;
+  --slide-width: 1200px; --slide-min-height: 680px;
+  --slide-padding-x: 70px; --slide-padding-y: 50px;
+  --grid-color: rgba(0,102,204,0.06); --grid-size: 80px;
+  --transition-slide: 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+:root.dark {
+  --bg: #0e0e10; --surface: #1a1a1f; --border: #2a2a30; --text: #e8e8e8; --dim: #9a9a9a;
+  --accent: #2dd4a0; --accent2: #4d9fff; --danger: #ff5577; --warn: #f0a830; --purple: #a878e8;
+  --grid-color: rgba(77,159,255,0.04);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-display); overflow: hidden; }
+#canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; transition: transform var(--transition-slide); transform-origin: 0 0; will-change: transform; cursor: grab; }
+#canvas::before { content: ''; position: absolute; top: -5000px; left: -5000px; width: 15000px; height: 15000px; background-image: radial-gradient(circle, var(--grid-color) 1px, transparent 1px); background-size: var(--grid-size) var(--grid-size); pointer-events: none; }
+.slide { position: absolute; width: var(--slide-width); min-height: var(--slide-min-height); padding: var(--slide-padding-y) var(--slide-padding-x); display: flex; flex-direction: column; justify-content: center; transition: background 0.4s, box-shadow 0.4s, backdrop-filter 0.4s; }
+h1 { font-size: 68px; font-weight: 900; line-height: 1.05; letter-spacing: -2px; }
+h2 { font-size: 44px; font-weight: 700; line-height: 1.15; letter-spacing: -1px; }
+h3 { font-size: 28px; font-weight: 600; line-height: 1.3; }
+p, li { font-size: 20px; line-height: 1.6; color: var(--dim); }
+.mono { font-family: var(--font-mono); }
+.accent { color: var(--accent); } .accent2 { color: var(--accent2); } .danger { color: var(--danger); } .warn { color: var(--warn); } .purple { color: var(--purple); }
+.fade-in { opacity: 0; transform: translateY(30px); transition: opacity 0.8s ease, transform 0.8s ease; }
+.slide.active .fade-in { opacity: 1; transform: translateY(0); }
+.slide.active .fade-in:nth-child(2) { transition-delay: 0.15s; }
+.slide.active .fade-in:nth-child(3) { transition-delay: 0.3s; }
+.slide.active .fade-in:nth-child(4) { transition-delay: 0.45s; }
+.slide.active .fade-in:nth-child(5) { transition-delay: 0.6s; }
+.orb { position: absolute; border-radius: 50%; filter: blur(120px); opacity: 0.07; pointer-events: none; }
+/* Responsive scaling for narrow aspect ratios via container */
+.slide { container-type: inline-size; }
+@container (max-width: 850px) {
+  h1 { font-size: 48px; letter-spacing: -1.5px; }
+  h2 { font-size: 34px; }
+  .stats-row { flex-wrap: wrap; }
+  .stat-card .number { font-size: 32px; }
+  .stat-card .label { font-size: 11px; }
+  .big-quote { font-size: 24px; }
+}
+@container (max-width: 650px) {
+  h1 { font-size: 36px; letter-spacing: -1px; }
+  h2 { font-size: 28px; }
+  h3 { font-size: 22px; }
+  p, li { font-size: 16px; }
+  .stat-card { padding: 16px 12px; }
+  .stat-card .number { font-size: 26px; }
+  .big-quote { font-size: 20px; padding-left: 16px; }
+  .grid-card .grid-card-title { font-size: 14px; }
+  .grid-card .grid-card-body { font-size: 12px; }
+}
+/* Components */
+.tag { display: inline-block; padding: 4px 14px; border-radius: 100px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 14px; }
+.tag.green  { background: rgba(0,135,90,0.1);  color: var(--accent);  border: 1px solid rgba(0,135,90,0.25); }
+.tag.blue   { background: rgba(0,102,204,0.1); color: var(--accent2); border: 1px solid rgba(0,102,204,0.25); }
+.tag.red    { background: rgba(204,34,68,0.1); color: var(--danger);  border: 1px solid rgba(204,34,68,0.25); }
+.tag.purple { background: rgba(107,63,160,0.1);color: var(--purple);  border: 1px solid rgba(107,63,160,0.25); }
+.tag.warn   { background: rgba(196,122,0,0.1); color: var(--warn);    border: 1px solid rgba(196,122,0,0.25); }
+.stats-row { display: flex; gap: var(--space-md); margin-top: var(--space-lg); }
+.stat-card { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px 20px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.stat-card .number { font-size: 44px; font-weight: 900; line-height: 1; margin-bottom: var(--space-xs); }
+.stat-card .label { font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: 2px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 10px; }
+.grid-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+.grid-card .grid-card-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.grid-card .grid-card-body { font-size: 13px; color: var(--dim); line-height: 1.4; }
+.highlight-box { margin-top: 10px; padding: 10px; border-radius: 6px; }
+.highlight-box p { font-size: 13px; font-weight: 600; }
+.highlight-box.green { background: rgba(0,135,90,0.08); } .highlight-box.green p { color: var(--accent); }
+.highlight-box.blue { background: rgba(0,102,204,0.08); } .highlight-box.blue p { color: var(--accent2); }
+.highlight-box.red { background: rgba(204,34,68,0.08); } .highlight-box.red p { color: var(--danger); }
+.highlight-box.purple { background: rgba(107,63,160,0.08); } .highlight-box.purple p { color: var(--purple); }
+.highlight-box.warn { background: rgba(196,122,0,0.08); } .highlight-box.warn p { color: var(--warn); }
+.big-quote { font-size: 32px; font-weight: 300; line-height: 1.4; color: var(--text); border-left: 3px solid var(--accent2); padding-left: 24px; margin: 20px 0; }
+.before-after .section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--dim); }
+.before-after .before-text { font-size: 15px; color: var(--dim); font-style: italic; padding: 6px 12px; background: rgba(0,0,0,0.03); border-radius: 6px; margin: 6px 0; border-left: 3px solid var(--border); }
+.before-after .after-text { font-size: 15px; color: var(--text); font-weight: 600; padding: 6px 12px; background: rgba(0,135,90,0.06); border-radius: 6px; margin: 6px 0; border-left: 3px solid var(--accent); }
+.before-after .after-text.danger-accent { background: rgba(204,34,68,0.06); border-left-color: var(--danger); }
+.before-after .arrow { text-align: center; font-size: 20px; color: var(--accent); margin: 2px 0; }
+.data-table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow-x: auto; max-height: 520px; overflow-y: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th { text-align: left; padding: 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: var(--dim); border-bottom: 2px solid var(--border); position: sticky; top: 0; background: var(--surface); }
+.data-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.journey-list { font-size: 13px; color: var(--dim); line-height: 1.7; }
+
+/* === Dual mode: reader / speaker === */
+.slide-speaker { display: none; }
+body.speaker-mode .slide-reader { display: none; }
+body.speaker-mode .slide-speaker { display: block; }
+#speaker-notes { position: fixed; bottom: 0; left: 0; right: 0; z-index: 95; max-height: 180px; overflow-y: auto; padding: 16px 28px; background: var(--surface); border-top: 2px solid var(--accent2); font-family: var(--font-display); font-size: 17px; line-height: 1.6; color: var(--dim); display: none; box-shadow: 0 -4px 20px rgba(0,0,0,0.1); }
+body.speaker-mode #speaker-notes.has-notes { display: block; }
+#speaker-notes .notes-label { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: var(--accent2); font-weight: 700; margin-bottom: 6px; }
+
+/* === UI Auto-Hide: only appears on hover over the chrome zones === */
+.ui-chrome { opacity: 0.04; transition: opacity 0.35s ease; }
+.ui-chrome:hover, .ui-chrome:focus-within { opacity: 1; }
+#nav { position: fixed; bottom: 18px; right: 18px; display: flex; gap: 10px; z-index: 100; padding: 16px; margin: -16px; }
+#nav button { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 18px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; }
+#nav button:hover { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+#progress { position: fixed; bottom: 0; left: 0; height: 3px; background: var(--accent2); z-index: 100; transition: width 0.8s; }
+#slide-counter { position: fixed; bottom: 26px; left: 26px; font-family: var(--font-mono); font-size: 13px; color: var(--dim); z-index: 100; padding: 16px; margin: -16px; }
+
+/* === MEDIA layers === */
+#screen-share-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; display: none; background: #000; }
+#screen-share-bg video { width: 100%; height: 100%; object-fit: contain; }
+#screen-share-bg.active { display: block; }
+body.screen-sharing #canvas { opacity: 0.9; }
+/* BG webcam */
+#webcam-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 2; display: none; background: #000; transition: filter 0.5s; }
+#webcam-bg video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+#webcam-bg.active { display: block; }
+/* BG webcam overlay — sits between video and canvas for tint/vignette effects */
+#webcam-bg-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 3; display: none; pointer-events: none; transition: opacity 0.5s, background 0.5s; }
+body.webcam-background #webcam-bg-overlay { display: block; }
+
+/* === BG Style 1: Frosted Glass (slides get glass treatment) === */
+body.webcam-background[data-bg-style="frost"] .slide { background: rgba(245,245,240,0.72); border-radius: 18px; backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 8px 40px rgba(0,0,0,0.15), inset 0 1px 0 rgba(255,255,255,0.4); }
+:root.dark body.webcam-background[data-bg-style="frost"] .slide { background: rgba(14,14,16,0.72); box-shadow: 0 8px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08); }
+/* === BG Style 2: Video Blur (soft bokeh webcam) === */
+body.webcam-background[data-bg-style="blur"] #webcam-bg { filter: blur(8px) brightness(0.9); }
+body.webcam-background[data-bg-style="blur"] #webcam-bg video { transform: scaleX(-1) scale(1.1); }
+/* === BG Style 3: Vignette (gradient fade edges to bg color, repositionable) === */
+body.webcam-background[data-bg-style="vignette"] #webcam-bg-overlay { background: radial-gradient(circle at var(--vig-x,50%) var(--vig-y,50%), transparent 30%, var(--bg) 70%); opacity: 1; }
+/* Vignette in under-content mode: overlay above under-PiP (z5), below canvas (z10) */
+body.webcam-under[data-bg-style="vignette"] #webcam-bg-overlay { display: block; z-index: 6; background: radial-gradient(circle at var(--vig-x,50%) var(--vig-y,50%), transparent 30%, var(--bg) 70%); opacity: 1; }
+/* === BG Style 4: Frost + Blur combo === */
+body.webcam-background[data-bg-style="combo"] #webcam-bg { filter: blur(4px) brightness(0.95); }
+body.webcam-background[data-bg-style="combo"] #webcam-bg video { transform: scaleX(-1) scale(1.05); }
+body.webcam-background[data-bg-style="combo"] .slide { background: rgba(245,245,240,0.6); border-radius: 18px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 8px 32px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.3); }
+:root.dark body.webcam-background[data-bg-style="combo"] .slide { background: rgba(14,14,16,0.6); box-shadow: 0 8px 32px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.06); }
+/* === BG Style 5: None (raw webcam, no treatment) === */
+
+/* Under-content PiP (z5) */
+.webcam-under-pip { position: fixed; bottom: 100px; left: 100px; width: 420px; height: 315px; z-index: 5; display: none; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.3), 0 0 0 3px rgba(255,255,255,0.15); cursor: grab; transition: box-shadow 0.2s; resize: both; }
+.webcam-under-pip:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.4), 0 0 0 3px rgba(255,255,255,0.3); }
+.webcam-under-pip.dragging { cursor: grabbing; box-shadow: 0 12px 48px rgba(0,0,0,0.5), 0 0 0 3px var(--accent2); transition: none; }
+.webcam-under-pip video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); pointer-events: none; }
+.webcam-under-pip.active { display: block; }
+.webcam-under-pip::after { content: ''; position: absolute; bottom: 0; right: 0; width: 28px; height: 28px; cursor: nwse-resize; background: radial-gradient(circle at 100% 100%, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.15) 40%, transparent 70%); border-radius: 0 0 16px 0; pointer-events: none; opacity: 0; transition: opacity 0.25s; }
+.webcam-under-pip:hover::after { opacity: 1; }
+.webcam-under-pip.circle { border-radius: 50%; width: 300px; height: 300px; resize: none; }
+/* Over-content PiP (z90) */
+#webcam-pip { position: fixed; bottom: 100px; right: 100px; width: 320px; height: 240px; z-index: 90; display: none; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,0.3), 0 0 0 3px rgba(255,255,255,0.15); cursor: grab; transition: box-shadow 0.2s; resize: both; }
+#webcam-pip:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.4), 0 0 0 3px rgba(255,255,255,0.3); }
+#webcam-pip.dragging { cursor: grabbing; box-shadow: 0 12px 48px rgba(0,0,0,0.5), 0 0 0 3px var(--accent2); transition: none; }
+#webcam-pip video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); pointer-events: none; }
+#webcam-pip.active { display: block; }
+#webcam-pip::after { content: ''; position: absolute; bottom: 0; right: 0; width: 28px; height: 28px; cursor: nwse-resize; background: radial-gradient(circle at 100% 100%, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.15) 40%, transparent 70%); border-radius: 0 0 16px 0; pointer-events: none; opacity: 0; transition: opacity 0.25s; }
+#webcam-pip:hover::after { opacity: 1; }
+#webcam-pip.circle { border-radius: 50%; width: 200px; height: 200px; resize: none; }
+
+/* Toolbar & modes */
+#media-toolbar { position: fixed; top: 20px; right: 20px; display: flex; gap: 6px; z-index: 100; padding: 14px; margin: -14px; }
+#media-toolbar button { height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: var(--font-display); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+#media-toolbar button:hover { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+#media-toolbar button.active-media { background: var(--danger); color: #fff; border-color: var(--danger); }
+#media-toolbar button.theme-toggle { font-size: 18px; padding: 0 10px; }
+#media-toolbar button .icon { font-size: 16px; }
+#webcam-modes { position: fixed; top: 76px; right: 20px; display: none; gap: 4px; z-index: 101; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
+#webcam-modes.visible { display: flex; flex-direction: column; }
+#webcam-modes button { height: 34px; padding: 0 12px; border-radius: 8px; border: none; background: transparent; color: var(--text); font-family: var(--font-display); font-size: 13px; cursor: pointer; text-align: left; transition: background 0.15s; }
+#webcam-modes button:hover { background: rgba(0,102,204,0.08); }
+#webcam-modes button.selected { background: rgba(0,102,204,0.12); color: var(--accent2); font-weight: 600; }
+/* BG style indicator toast */
+#bg-style-toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); z-index: 200; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 24px; font-family: var(--font-display); font-size: 15px; font-weight: 600; box-shadow: 0 8px 32px rgba(0,0,0,0.2); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+#bg-style-toast.show { opacity: 1; }
+/* Vignette center handle */
+#vig-handle { position: fixed; width: 36px; height: 36px; z-index: 105; cursor: grab; display: none; pointer-events: auto; opacity: 0.06; transition: opacity 0.35s; }
+#vig-handle:hover, #vig-handle.dragging { opacity: 1; }
+#vig-handle::before { content: ''; position: absolute; inset: 0; border: 2px solid rgba(255,255,255,0.5); border-radius: 50%; transition: border-color 0.2s, transform 0.2s; }
+#vig-handle::after { content: ''; position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; background: rgba(255,255,255,0.7); border-radius: 50%; }
+#vig-handle:hover::before { border-color: rgba(255,255,255,0.9); transform: scale(1.15); }
+#vig-handle.dragging { cursor: grabbing; }
+#vig-handle.dragging::before { border-color: var(--accent2); transform: scale(1.2); }
+body.webcam-background[data-bg-style="vignette"] #vig-handle { display: block; }
+body.webcam-under[data-bg-style="vignette"] #vig-handle { display: block; }
+</style>
+</head>
+<body data-bg-style="vignette">
+<div id="screen-share-bg"><video id="screen-share-video" autoplay playsinline></video></div>
+<div id="webcam-bg"><video id="webcam-bg-video" autoplay playsinline muted></video></div>
+<div id="webcam-bg-overlay"></div>
+<div id="webcam-under" class="webcam-under-pip"><video id="webcam-under-video" autoplay playsinline muted></video></div>
+<div id="canvas"></div>
+<div id="webcam-pip"><video id="webcam-pip-video" autoplay playsinline muted></video></div>
+<div id="media-toolbar" class="ui-chrome">
+  <button id="btn-theme" class="theme-toggle" title="Toggle dark/light (D)">🌙</button>
+  <button id="btn-webcam"><span class="icon">📷</span> Camera</button>
+  <button id="btn-screen"><span class="icon">🖥️</span> Share Screen</button>
+</div>
+<div id="webcam-modes">
+  <button id="btn-mode-bg">🖼️ Background</button>
+  <button id="btn-mode-under">🎞️ Under Content</button>
+  <button id="btn-mode-over">🎮 Over Content</button>
+  <button id="btn-bg-style">✨ BG Style: Vignette</button>
+  <button id="btn-shape" style="display:none;">⭕ Circle</button>
+</div>
+<div id="nav" class="ui-chrome">
+  <button id="btn-mode" title="Reader/Speaker mode (M)" style="font-size:12px;width:auto;padding:0 12px;border-radius:24px;">📖 Reader</button>
+  <button id="btn-aspect" title="Aspect ratio (A)" style="font-size:12px;width:auto;padding:0 12px;border-radius:24px;">16:9</button>
+  <button onclick="toggleFullscreen()" title="Fullscreen (F)">⛶</button>
+  <button onclick="prev()">←</button>
+  <button onclick="snapToSlide()" title="Reset (R)" style="font-size:14px;">⌂</button>
+  <button onclick="next()">→</button>
+</div>
+<div id="progress" class="ui-chrome" style="width:0%"></div>
+<div id="slide-counter" class="ui-chrome">1 / 1</div>
+<div id="bg-style-toast"></div>
+<div id="vig-handle" title="Drag to move vignette center. Double-click to reset."></div>
+<div id="speaker-notes"><div class="notes-label">Speaker Notes</div><div id="notes-content"></div></div>
+<script>
+function linearLayout(sc,o={}){const{gapX=1600,startX=0,startY=0}=o;return sc.map((_,i)=>({left:startX+i*gapX,top:startY,width:_.width||null}))}
+function gridLayout(sc,o={}){const{cols=4,gapX=1600,gapY=1000,startX=0,startY=0}=o;return sc.map((_,i)=>({left:startX+(i%cols)*gapX,top:startY+Math.floor(i/cols)*gapY,width:_.width||null}))}
+function sequenceLayout(secs){const fns={linear:linearLayout,grid:gridLayout};const p=[];for(const s of secs){const fn=fns[s.layout]||linearLayout;p.push(...fn(s.slides,s.options||{}))}return p}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function orb(c,st){return`<div class="orb" style="width:600px;height:600px;background:var(--${c});${st}"></div>`}
+const T={
+title(d){const s=(d.stats||[]).map(s=>`<div class="stat-card"><div class="number ${s.color||''}">${s.value}</div><div class="label">${s.label}</div></div>`).join('');return`${d.orbColor?orb(d.orbColor,d.orbStyle||'top:-200px;right:-200px;'):''}${d.tagText?`<div class="fade-in"><div class="tag ${d.tagColor||'blue'}">${d.tagText}</div></div>`:''}
+<h1 class="fade-in">${d.title}</h1>${d.subtitle?`<p class="fade-in" style="font-size:24px;margin-top:18px;max-width:800px;">${d.subtitle}</p>`:''}${s?`<div class="stats-row fade-in">${s}</div>`:''}${d.footnote?`<p class="fade-in mono" style="font-size:13px;color:var(--dim);margin-top:36px;">${d.footnote}</p>`:''}`},
+grid(d){const c=d.columns||2;const it=(d.items||[]).map(i=>`<div class="grid-card"><p class="grid-card-title">${i.icon?i.icon+' ':''}${i.title}${i.value?` <span style="float:right">${i.value}</span>`:''}</p><p class="grid-card-body">${i.body}</p></div>`).join('');return`${d.orbColor?orb(d.orbColor,d.orbStyle||'bottom:-100px;left:-200px;'):''}${d.tagText?`<div class="fade-in"><div class="tag ${d.tagColor||'blue'}">${d.tagText}</div></div>`:''}
+<h2 class="fade-in">${d.title}</h2><div class="fade-in" style="margin-top:16px;display:grid;grid-template-columns:repeat(${c},1fr);gap:12px;">${it}</div>`},
+profile(d){const ac=d.after?.danger?'after-text danger-accent':'after-text';const jh=(d.journey||'').split('\n').map(l=>l.trim()).join('<br>');return`<div class="fade-in"><div class="tag ${d.tagColor||'blue'}">${d.tagText||''}</div></div>
+<h2 class="fade-in" style="font-size:38px;">${esc(d.name)} — <span class="${d.color||'accent2'}">${esc(d.label)}</span></h2>
+<div class="fade-in" style="display:flex;gap:16px;margin-top:12px;"><div style="flex:1;"><div class="card before-after"><p class="section-label">${d.before?.label||'Before'}</p><div class="before-text">${d.before?.text||''}</div><div class="arrow">⬇</div><p class="section-label" style="color:var(--${d.color||'accent2'})">${d.after?.label||'After'}</p><div class="${ac}">${d.after?.text||''}</div></div></div>
+<div style="flex:1;"><div class="card"><p style="font-size:15px;font-weight:700;margin-bottom:8px;">Journey</p><p class="journey-list">${jh}</p>${d.quote?`<div class="highlight-box ${d.quoteColor||d.tagColor||'blue'}"><p>${d.quote}</p></div>`:''}</div></div></div>`},
+table(d){const h=(d.columns||[]).map(h=>`<th>${h}</th>`).join('');const b=(d.rows||[]).map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');return`${d.orbColor?orb(d.orbColor,d.orbStyle||'top:-200px;right:-100px;'):''}${d.tagText?`<div class="fade-in"><div class="tag ${d.tagColor||'blue'}">${d.tagText}</div></div>`:''}
+<h2 class="fade-in">${d.title}</h2><div class="fade-in data-table-wrap" style="margin-top:14px;"><table class="data-table"><thead><tr>${h}</tr></thead><tbody>${b}</tbody></table></div>`},
+points(d){const s=(d.stats||[]).map(s=>`<div class="stat-card"><div class="number ${s.color||''}">${s.value}</div><div class="label">${s.label}</div></div>`).join('');return`${d.orbColor?orb(d.orbColor,d.orbStyle||'top:-200px;right:-200px;'):''}${d.tagText?`<div class="fade-in"><div class="tag ${d.tagColor||'blue'}">${d.tagText}</div></div>`:''}
+<h2 class="fade-in">${d.title}</h2><div class="fade-in" style="margin-top:24px;"><p style="font-size:18px;color:var(--dim);line-height:1.8;">${d.points}</p></div>${s?`<div class="stats-row fade-in" style="margin-top:24px;">${s}</div>`:''}${d.footnote?`<p class="fade-in mono" style="margin-top:32px;font-size:14px;color:var(--dim);">${d.footnote}</p>`:''}`},
+quote(d){return`${d.orbColor?orb(d.orbColor,d.orbStyle||'top:-200px;left:-200px;'):''}${d.tagText?`<div class="fade-in"><div class="tag ${d.tagColor||'blue'}">${d.tagText}</div></div>`:''}
+<div class="fade-in big-quote">${d.quote}</div>${d.attribution?`<p class="fade-in" style="font-size:16px;margin-top:12px;color:var(--dim);">— ${d.attribution}</p>`:''}`},
+blank(d){return d.html||'';}
+};
+function buildPresentation(cfg){const cv=document.getElementById('canvas');const all=[];const pos=sequenceLayout(cfg.sections);let idx=0;for(const sec of cfg.sections){for(const s of sec.slides){all.push({...s,position:pos[idx++]})}}
+window._slideNotes=[];
+cv.innerHTML=all.map((s,i)=>{const fn=T[s.template];if(!fn)return'';const p=s.position;const w=p.width||s.width?`width:${p.width||s.width}px;`:'';
+const readerHtml=fn(s.data||{});
+let speakerHtml='';
+if(s.speakerData){const sfn=T[s.speakerData.template||s.template];speakerHtml=sfn?(sfn(s.speakerData)||''):readerHtml}else{speakerHtml=readerHtml}
+window._slideNotes.push(s.speakerData?.notes||s.notes||'');
+return`<div class="slide" id="s${i}" style="left:${p.left}px;top:${p.top}px;${w}"><div class="slide-reader">${readerHtml}</div><div class="slide-speaker">${speakerHtml}</div></div>`}).join('\n')}
+
+/* === Engine (unchanged) === */
+function initEngine(){
+const cv=document.getElementById('canvas'),pb=document.getElementById('progress'),ce=document.getElementById('slide-counter');
+let sl=[],cur=0,tx=0,ty=0,sc=1,fz=false,dr=false,dsx,dsy,dtx,dty;
+let upx=0,upy=0,uzr=null,ntx=0,nty=0,nsc=1;
+function refresh(){sl=document.querySelectorAll('.slide')}
+function apply(a){cv.style.transition=a?'transform 0.8s cubic-bezier(0.25,0.46,0.45,0.94)':'transform 0.15s ease-out';cv.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`}
+function uc(){if(pb)pb.style.width=((cur+1)/sl.length*100)+'%';if(ce)ce.textContent=`${cur+1} / ${sl.length}${fz?' · 🔍':''}`;
+const nc=document.getElementById('notes-content'),np=document.getElementById('speaker-notes');
+if(nc&&np&&window._slideNotes){const n=window._slideNotes[cur]||'';nc.innerHTML=n;np.classList.toggle('has-notes',!!n)}}
+function compNat(s){const w=innerWidth,h=innerHeight,sx=parseInt(s.style.left)||0,sy=parseInt(s.style.top)||0,sw=s.offsetWidth||1200,sh=s.offsetHeight||700,pad=80;const ns=Math.min((w-pad*2)/sw,(h-pad*2)/sh,1.1);return{tx:(w/2)-(sx+sw/2)*ns,ty:(h/2)-(sy+sh/2)*ns,scale:ns}}
+function goTo(i,reset){if(i<0||i>=sl.length)return;cur=i;sl.forEach(s=>s.classList.remove('active'));const s=sl[cur];setTimeout(()=>s.classList.add('active'),200);const nat=compNat(s);ntx=nat.tx;nty=nat.ty;nsc=nat.scale;if(reset){upx=0;upy=0;uzr=null;fz=false}sc=uzr!==null?nsc*uzr:nsc;if(uzr!==null){const w=innerWidth,h=innerHeight,sx=parseInt(s.style.left)||0,sy=parseInt(s.style.top)||0,sw=s.offsetWidth||1200,sh=s.offsetHeight||700;tx=(w/2)-(sx+sw/2)*sc+upx;ty=(h/2)-(sy+sh/2)*sc+upy}else{tx=ntx+upx;ty=nty+upy}apply(true);uc()}
+function next(){goTo(cur+1)}function prev(){goTo(cur-1)}function snap(){goTo(cur,true)}
+function toggleFS(){const p=!document.fullscreenElement?document.documentElement.requestFullscreen():document.exitFullscreen();p.then(()=>setTimeout(()=>goTo(cur),100))}
+function capOff(){const s=sl[cur];if(!s)return;uzr=sc/nsc;const w=innerWidth,h=innerHeight,sx=parseInt(s.style.left)||0,sy=parseInt(s.style.top)||0,sw=s.offsetWidth||1200,sh=s.offsetHeight||700;const cx=(w/2)-(sx+sw/2)*sc,cy=(h/2)-(sy+sh/2)*sc;upx=tx-cx;upy=ty-cy;fz=true}
+document.addEventListener('wheel',e=>{e.preventDefault();const f=e.deltaY>0?0.85:1.18,n=Math.max(0.15,Math.min(sc*f,4)),r=n/sc;tx=e.clientX-(e.clientX-tx)*r;ty=e.clientY-(e.clientY-ty)*r;sc=n;capOff();apply(false);uc()},{passive:false});
+cv.addEventListener('mousedown',e=>{if(e.button!==0)return;dr=true;dsx=e.clientX;dsy=e.clientY;dtx=tx;dty=ty;cv.style.cursor='grabbing';cv.style.transition='none';e.preventDefault()});
+document.addEventListener('mousemove',e=>{if(!dr)return;tx=dtx+(e.clientX-dsx);ty=dty+(e.clientY-dsy);cv.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`});
+document.addEventListener('mouseup',()=>{if(dr){dr=false;cv.style.cursor='';capOff();uc()}});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '||e.key==='Enter'){e.preventDefault();next()}if(e.key==='ArrowLeft'||e.key==='Backspace'){e.preventDefault();prev()}if(e.key==='r'||e.key==='R'){e.preventDefault();snap()}if(e.key==='Home'){e.preventDefault();goTo(0,true)}if(e.key==='End'){e.preventDefault();goTo(sl.length-1,true)}if(e.key==='f'||e.key==='F'){e.preventDefault();toggleFS()}if(e.key==='Escape'&&fz){e.preventDefault();snap()}});
+let tsx=0;document.addEventListener('touchstart',e=>{if(e.touches.length===1)tsx=e.touches[0].clientX});document.addEventListener('touchend',e=>{if(e.changedTouches.length===1){const d=tsx-e.changedTouches[0].clientX;if(Math.abs(d)>50){d>0?next():prev()}}});
+addEventListener('resize',()=>goTo(cur));document.addEventListener('fullscreenchange',()=>setTimeout(()=>goTo(cur),100));
+window.next=next;window.prev=prev;window.snapToSlide=snap;window.toggleFullscreen=toggleFS;
+return{goTo,next,prev,snap,refresh}}
+
+/* === Drag helper (allows partial off-screen, keeps 60px grab zone) === */
+function makeDraggable(el){
+let isDr=false,dox=0,doy=0;const G=60;
+el.addEventListener('mousedown',e=>{const r=el.getBoundingClientRect();if(e.clientX>r.right-28&&e.clientY>r.bottom-28)return;isDr=true;el.classList.add('dragging');dox=e.clientX-r.left;doy=e.clientY-r.top;el.style.left=r.left+'px';el.style.top=r.top+'px';el.style.right='auto';el.style.bottom='auto';e.preventDefault()});
+document.addEventListener('mousemove',e=>{if(!isDr)return;const x=e.clientX-dox,y=e.clientY-doy;el.style.left=Math.max(G-el.offsetWidth,Math.min(x,innerWidth-G))+'px';el.style.top=Math.max(G-el.offsetHeight,Math.min(y,innerHeight-G))+'px'});
+document.addEventListener('mouseup',()=>{if(isDr){isDr=false;el.classList.remove('dragging')}});
+el.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const t=e.touches[0],r=el.getBoundingClientRect();if(t.clientX>r.right-28&&t.clientY>r.bottom-28)return;isDr=true;el.classList.add('dragging');dox=t.clientX-r.left;doy=t.clientY-r.top;el.style.left=r.left+'px';el.style.top=r.top+'px';el.style.right='auto';el.style.bottom='auto';e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(!isDr)return;const t=e.touches[0],x=t.clientX-dox,y=t.clientY-doy;el.style.left=Math.max(G-el.offsetWidth,Math.min(x,innerWidth-G))+'px';el.style.top=Math.max(G-el.offsetHeight,Math.min(y,innerHeight-G))+'px'},{passive:false});
+document.addEventListener('touchend',()=>{if(isDr){isDr=false;el.classList.remove('dragging')}});
+}
+
+/* === BG Style Cycler === */
+const BG_STYLES=[{id:'vignette',label:'Vignette'},{id:'frost',label:'Frost Glass'},{id:'blur',label:'Video Blur'},{id:'combo',label:'Frost + Blur'},{id:'none',label:'None (Raw)'}];
+let bgIdx=0;
+function showToast(msg){const t=document.getElementById('bg-style-toast');if(t){t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1200)}}
+
+/* === Vignette Center Positioning === */
+(function initVigHandle(){
+const handle=document.getElementById('vig-handle');
+const overlay=document.getElementById('webcam-bg-overlay');
+if(!handle||!overlay)return;
+let vx=50,vy=50,isDr=false,dox=0,doy=0;
+function setVig(px,py){
+  vx=px;vy=py;
+  document.documentElement.style.setProperty('--vig-x',vx+'%');
+  document.documentElement.style.setProperty('--vig-y',vy+'%');
+  handle.style.left=(vx/100*innerWidth-18)+'px';
+  handle.style.top=(vy/100*innerHeight-18)+'px';
+}
+function posFromEvent(e){return{px:e.clientX/innerWidth*100,py:e.clientY/innerHeight*100}}
+setVig(50,50);
+addEventListener('resize',()=>setVig(vx,vy));
+/* Drag handle */
+handle.addEventListener('mousedown',e=>{isDr=true;handle.classList.add('dragging');e.preventDefault()});
+document.addEventListener('mousemove',e=>{if(!isDr)return;const p=posFromEvent(e);setVig(p.px,p.py)});
+document.addEventListener('mouseup',()=>{if(isDr){isDr=false;handle.classList.remove('dragging')}});
+handle.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;isDr=true;handle.classList.add('dragging');e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(!isDr)return;const t=e.touches[0];setVig(t.clientX/innerWidth*100,t.clientY/innerHeight*100)},{passive:false});
+document.addEventListener('touchend',()=>{if(isDr){isDr=false;handle.classList.remove('dragging')}});
+})();
+function cycleBgStyle(){
+bgIdx=(bgIdx+1)%BG_STYLES.length;
+const st=BG_STYLES[bgIdx];
+document.body.setAttribute('data-bg-style',st.id);
+const btn=document.getElementById('btn-bg-style');
+if(btn)btn.textContent='✨ BG Style: '+st.label;
+showToast('🎨 '+st.label);
+}
+
+/* === Aspect Ratio Cycler === */
+const ASPECTS=[
+  {label:'16:9', w:1200, h:675, px:70, py:50},
+  {label:'4:3',  w:1060, h:795, px:60, py:50},
+  {label:'1:1',  w:800,  h:800, px:50, py:50},
+  {label:'3:4',  w:660,  h:880, px:44, py:40},
+  {label:'9:16', w:540,  h:960, px:36, py:36}
+];
+let arIdx=0;
+function cycleAspect(eng){
+arIdx=(arIdx+1)%ASPECTS.length;
+const a=ASPECTS[arIdx];
+const r=document.documentElement;
+r.style.setProperty('--slide-width',a.w+'px');
+r.style.setProperty('--slide-min-height',a.h+'px');
+r.style.setProperty('--slide-padding-x',a.px+'px');
+r.style.setProperty('--slide-padding-y',a.py+'px');
+/* Update all slide inline widths + re-layout positions */
+const slides=document.querySelectorAll('.slide');
+const gap=a.w+400;
+slides.forEach((s,i)=>{
+  s.style.width=a.w+'px';
+  s.style.minHeight=a.h+'px';
+  s.style.left=(i*gap)+'px';
+  s.style.top='0px';
+});
+const btn=document.getElementById('btn-aspect');
+if(btn)btn.textContent=a.label;
+showToast('📐 '+a.label);
+if(eng){eng.refresh();setTimeout(()=>eng.snap(),50)}
+}
+
+/* === Media Engine === */
+function initMedia(){let ws=null,ss=null,wm='off',so=false,ps='rect',dk=false;
+const sBg=document.getElementById('screen-share-bg'),sV=document.getElementById('screen-share-video');
+const wBg=document.getElementById('webcam-bg'),wBgV=document.getElementById('webcam-bg-video');
+const wUnder=document.getElementById('webcam-under'),wUnderV=document.getElementById('webcam-under-video');
+const wPip=document.getElementById('webcam-pip'),wPipV=document.getElementById('webcam-pip-video');
+const bC=document.getElementById('btn-webcam'),bS=document.getElementById('btn-screen'),bT=document.getElementById('btn-theme');
+const mp=document.getElementById('webcam-modes');
+const bMB=document.getElementById('btn-mode-bg'),bMU=document.getElementById('btn-mode-under'),bMO=document.getElementById('btn-mode-over'),bSh=document.getElementById('btn-shape'),bBS=document.getElementById('btn-bg-style');
+async function getWC(){if(ws)return ws;try{ws=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'},audio:false});return ws}catch(e){alert('Camera access denied.');return null}}
+function stopWC(){if(ws){ws.getTracks().forEach(t=>t.stop());ws=null}}
+function attach(v,s){if(!v||!s)return;v.srcObject=s;v.play().catch(()=>{})}
+function detach(v){if(v)v.srcObject=null}
+function updMB(){bMB.classList.toggle('selected',wm==='background');bMU.classList.toggle('selected',wm==='under');bMO.classList.toggle('selected',wm==='over');if(bSh)bSh.style.display=(wm==='over'||wm==='under')?'':'none';if(bBS)bBS.style.display=(wm==='background'||wm==='under')?'':'none'}
+
+function setWM(m){wm=m;
+wBg.classList.remove('active');wUnder.classList.remove('active');wPip.classList.remove('active');
+document.body.classList.remove('webcam-background','webcam-under');
+detach(wBgV);detach(wUnderV);detach(wPipV);
+if(m==='off'){stopWC();bC.classList.remove('active-media');mp.classList.remove('visible');updMB();return}
+getWC().then(s=>{if(!s){wm='off';return}
+if(m==='background'){attach(wBgV,s);wBg.classList.add('active');document.body.classList.add('webcam-background')}
+else if(m==='under'){attach(wUnderV,s);wUnder.classList.add('active');document.body.classList.add('webcam-under')}
+else{attach(wPipV,s);wPip.classList.add('active')}
+bC.classList.add('active-media');updMB()})}
+function togWC(){if(wm==='off')mp.classList.add('visible');else setWM('off')}
+async function togSC(){if(so){if(ss){ss.getTracks().forEach(t=>t.stop());ss=null}sBg.classList.remove('active');document.body.classList.remove('screen-sharing');bS.classList.remove('active-media');so=false;return}
+try{ss=await navigator.mediaDevices.getDisplayMedia({video:{cursor:'always'},audio:false});ss.getVideoTracks()[0].addEventListener('ended',()=>togSC());attach(sV,ss);sBg.classList.add('active');document.body.classList.add('screen-sharing');bS.classList.add('active-media');so=true}catch(e){}}
+function togTheme(){dk=!dk;document.documentElement.classList.toggle('dark',dk);if(bT)bT.textContent=dk?'☀️':'🌙'}
+function togShape(){if(ps==='rect'){ps='circle';wPip.classList.add('circle');wUnder.classList.add('circle');if(bSh)bSh.textContent='⬜ Rectangle'}else{ps='rect';wPip.classList.remove('circle');wUnder.classList.remove('circle');if(bSh)bSh.textContent='⭕ Circle'}}
+makeDraggable(wPip);makeDraggable(wUnder);
+bC.addEventListener('click',togWC);bS.addEventListener('click',togSC);if(bT)bT.addEventListener('click',togTheme);
+bMB.addEventListener('click',()=>setWM('background'));bMU.addEventListener('click',()=>setWM('under'));bMO.addEventListener('click',()=>setWM('over'));
+if(bSh)bSh.addEventListener('click',togShape);
+if(bBS)bBS.addEventListener('click',cycleBgStyle);
+document.addEventListener('click',e=>{if(!mp.contains(e.target)&&e.target!==bC&&!bC.contains(e.target))mp.classList.remove('visible')});
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey)return;if(e.key==='c'||e.key==='C'){e.preventDefault();togWC()}if(e.key==='s'||e.key==='S'){e.preventDefault();togSC()}if(e.key==='d'||e.key==='D'){e.preventDefault();togTheme()}if(e.key==='v'||e.key==='V'){e.preventDefault();cycleBgStyle()}});
+return{setWebcamMode:setWM,toggleWebcam:togWC,toggleScreen:togSC,togglePipShape:togShape,toggleTheme:togTheme,cycleBgStyle}}
+
+/* === Presentation Mode Toggle === */
+let presMode='reader';
+function togglePresMode(eng){
+presMode=presMode==='reader'?'speaker':'reader';
+document.body.classList.toggle('speaker-mode',presMode==='speaker');
+const btn=document.getElementById('btn-mode');
+if(btn)btn.textContent=presMode==='reader'?'📖 Reader':'🎤 Speaker';
+showToast(presMode==='reader'?'📖 Reader Mode':'🎤 Speaker Mode');
+/* refresh notes display */
+if(eng){const nc=document.getElementById('notes-content'),np=document.getElementById('speaker-notes');
+if(nc&&np&&window._slideNotes){const idx=Array.from(document.querySelectorAll('.slide')).findIndex(s=>s.classList.contains('active'));const n=window._slideNotes[idx>=0?idx:0]||'';nc.innerHTML=n;np.classList.toggle('has-notes',!!n)}}
+}
+
+const presentation = {
+  "sections": [
+    {
+      "layout": "linear",
+      "options": {
+        "gapX": 1600,
+        "startX": 0,
+        "startY": 0
+      },
+      "slides": [
+        {
+          "template": "title",
+          "data": {
+            "tagText": "1. klase · Dabaszinības",
+            "tagColor": "warn",
+            "title": "Kāpēc mums vajadzīga <span class=\"warn\">Saule</span>? ☀️",
+            "subtitle": "Uzzini, kā saules gaisma palīdz augiem, dzīvniekiem un tev!<br><br>🌱 🌿 🍃 👦 😊 🧠 🌙",
+            "orbColor": "warn"
+          }
+        },
+        {
+          "template": "blank",
+          "data": {
+            "html": "<div style='text-align:center; padding:60px 40px;'><div style='font-size:160px; margin-bottom:20px; animation: pulse 2s infinite;'>☀️</div><style>@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}} @keyframes rays{0%{text-shadow:0 0 20px #FFD54F}50%{text-shadow:0 0 60px #FFB300, 0 0 100px #FFA000}100%{text-shadow:0 0 20px #FFD54F}} @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}</style><div style='background:#FFF9C4; display:inline-block; border-radius:50px; padding:8px 28px; font-weight:bold; color:#F57F17; font-size:26px; margin-bottom:20px;'>1. solis</div><h1 style='font-size:52px; color:#E65100; margin:15px 0; animation: rays 3s infinite;'>Saule spīd! ✨</h1><p style='font-size:28px; color:#5D4037; max-width:700px; margin:0 auto; line-height:1.6;'>Saule sūta savus <strong style=\"color:#FF8F00;\">siltos</strong> un <strong style=\"color:#FFB300;\">gaišos</strong> starus uz mūsu Zemi!</p><div style='margin-top:40px; font-size:60px; animation: float 3s ease-in-out infinite;'>🌍 ← ☀️ ← ☀️ ← ☀️</div></div>"
+          }
+        },
+        {
+          "template": "blank",
+          "data": {
+            "html": "<div style='text-align:center; padding:60px 40px;'><style>@keyframes grow{0%{transform:scale(0.3) translateY(40px);opacity:0.3}100%{transform:scale(1) translateY(0);opacity:1}} @keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}} @keyframes sunray{0%,100%{opacity:0.6}50%{opacity:1}}</style><div style='font-size:50px; margin-bottom:10px; animation: sunray 2s infinite;'>☀️☀️☀️</div><div style='font-size:160px; margin-bottom:20px; animation: sway 4s ease-in-out infinite;'>🌱</div><div style='background:#C8E6C9; display:inline-block; border-radius:50px; padding:8px 28px; font-weight:bold; color:#2E7D32; font-size:26px; margin-bottom:20px;'>2. solis</div><h1 style='font-size:52px; color:#2E7D32; margin:15px 0;'>Augs sāk <span style=\"color:#43A047;\">augt</span>! 🌿</h1><p style='font-size:28px; color:#5D4037; max-width:700px; margin:0 auto; line-height:1.6;'>Zaļais augs izmanto saules gaismu, lai augtu <strong style=\"color:#2E7D32;\">liels</strong> un <strong style=\"color:#388E3C;\">stiprs</strong>!</p><div style='margin-top:30px; display:flex; justify-content:center; gap:20px; font-size:70px;'><span style='animation: grow 2s ease-out forwards; animation-delay:0s;'>🌱</span><span style='animation: grow 2s ease-out forwards; animation-delay:0.5s;'>🌿</span><span style='animation: grow 2s ease-out forwards; animation-delay:1s;'>🪴</span><span style='animation: grow 2s ease-out forwards; animation-delay:1.5s;'>🌳</span></div></div>"
+          }
+        },
+        {
+          "template": "blank",
+          "data": {
+            "html": "<div style='text-align:center; padding:60px 40px;'><style>@keyframes breathe{0%,100%{transform:scale(1);opacity:0.8}50%{transform:scale(1.2);opacity:1}} @keyframes floatBubble{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-80px);opacity:0}} @keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(5deg)}75%{transform:rotate(-5deg)}}</style><div style='font-size:160px; margin-bottom:20px; animation: wiggle 3s ease-in-out infinite;'>🌳</div><div style='background:#C8E6C9; display:inline-block; border-radius:50px; padding:8px 28px; font-weight:bold; color:#2E7D32; font-size:26px; margin-bottom:20px;'>3. solis</div><h1 style='font-size:52px; color:#2E7D32; margin:15px 0;'>Augs ražo <span style=\"color:#1B5E20;\">skābekli</span>! 💨</h1><p style='font-size:28px; color:#5D4037; max-width:700px; margin:0 auto; line-height:1.6;'>Augs elpā ārā <strong style=\"color:#2E7D32;\">tīru gaisu</strong> — skābekli,<br>ko mums vajag, lai elpotu!</p><div style='margin-top:30px; font-size:50px; position:relative; height:120px;'><span style='position:absolute;left:42%;animation: floatBubble 3s ease-out infinite;'>💨</span><span style='position:absolute;left:48%;animation: floatBubble 3s ease-out infinite 0.7s;'>💨</span><span style='position:absolute;left:54%;animation: floatBubble 3s ease-out infinite 1.4s;'>💨</span><span style='position:absolute;left:38%;animation: floatBubble 3s ease-out infinite 2.1s;'>🍃</span><span style='position:absolute;left:58%;animation: floatBubble 3s ease-out infinite 1s;'>🍃</span></div></div>"
+          }
+        },
+        {
+          "template": "blank",
+          "data": {
+            "html": "<div style='text-align:center; padding:60px 40px;'><style>@keyframes breatheIn{0%,100%{transform:scale(1)}30%{transform:scale(1.12)}60%{transform:scale(0.95)}} @keyframes sparkle{0%,100%{opacity:0.4;transform:scale(0.8)}50%{opacity:1;transform:scale(1.1)}}</style><div style='font-size:160px; margin-bottom:20px; animation: breatheIn 4s ease-in-out infinite;'>👦</div><div style='background:#BBDEFB; display:inline-block; border-radius:50px; padding:8px 28px; font-weight:bold; color:#1565C0; font-size:26px; margin-bottom:20px;'>4. solis</div><h1 style='font-size:52px; color:#1565C0; margin:15px 0;'>Bērns <span style=\"color:#0D47A1;\">elpo</span> skābekli! 🌬️</h1><p style='font-size:28px; color:#5D4037; max-width:700px; margin:0 auto; line-height:1.6;'>Tu ieelpo tīru gaisu un tavā ķermenī<br>ir <strong style=\"color:#1565C0;\">enerģija</strong> un <strong style=\"color:#0D47A1;\">spēks</strong>!</p><div style='margin-top:35px; font-size:60px; display:flex; justify-content:center; gap:15px;'><span style='animation: sparkle 2s infinite 0s;'>💨</span><span style='animation: sparkle 2s infinite 0.3s;'>→</span><span style='animation: sparkle 2s infinite 0.6s;'>👃</span><span style='animation: sparkle 2s infinite 0.9s;'>→</span><span style='animation: sparkle 2s infinite 1.2s;'>💪</span></div></div>"
+          }
+        },
+        {
+          "template": "blank",
+          "data": {
+            "html": "<div style='text-align:center; padding:60px 40px;'><style>@keyframes bounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-25px)}60%{transform:translateY(-10px)}} @keyframes glow{0%,100%{text-shadow:0 0 10px #FFD54F}50%{text-shadow:0 0 40px #FFB300,0 0 70px #FFA000}} @keyframes dance{0%,100%{transform:rotate(0) scale(1)}25%{transform:rotate(-8deg) scale(1.05)}75%{transform:rotate(8deg) scale(1.05)}}</style><div style='font-size:160px; margin-bottom:20px; animation: dance 2s ease-in-out infinite;'>😊</div><div style='font-size:60px; position:relative; top:-30px; animation: glow 2s infinite;'>☀️</div><div style='background:#FFF9C4; display:inline-block; border-radius:50px; padding:8px 28px; font-weight:bold; color:#F57F17; font-size:26px; margin-bottom:20px;'>5. solis</div><h1 style='font-size:52px; color:#F57F17; margin:15px 0;'><span style=\"color:#FF8F00;\">D vitamīns</span> un prieks! 🌞</h1><p style='font-size:28px; color:#5D4037; max-width:700px; margin:0 auto; line-height:1.6;'>Saule palīdz tavai ādai ražot <strong style=\"color:#FF8F00;\">D vitamīnu</strong> —<br>tu esi <strong style=\"color:#F57F17;\">laimīgs</strong> un <strong style=\"color:#FFB300;\">vesels</strong>!</p><div style='margin-top:30px; font-size:50px; display:flex; justify-content:center; gap:12px;'><span style='animation: bounce 1.5s infinite 0s;'>🌞</span><span style='animation: bounce 1.5s infinite 0.2s;'>→</span><span style='animation: bounce 1.5s infinite 0.4s;'>💛</span><span style='animation: bounce 1.5s infinite 0.6s;'>→</span><span style='animation: bounce 1.5s infinite 0.8s;'>💪</span><span style='animation: bounce 1.5s infinite 1s;'>→</span><span style='animation: bounce 1.5s infinite 1.2s;'>😄</span></div></div>"
+          }
+        },
+        {
+          "template": "blank",
+          "data": {
+            "html": "<div style='text-align:center; padding:60px 40px;'><style>@keyframes think{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}} @keyframes lightbulb{0%,100%{opacity:0.5;transform:translateY(0)}50%{opacity:1;transform:translateY(-10px)}} @keyframes write{0%,100%{transform:rotate(0)}50%{transform:rotate(15deg)}}</style><div style='font-size:160px; margin-bottom:20px; animation: think 3s ease-in-out infinite;'>🧒📚</div><div style='background:#F3E5F5; display:inline-block; border-radius:50px; padding:8px 28px; font-weight:bold; color:#7B1FA2; font-size:26px; margin-bottom:20px;'>6. solis</div><h1 style='font-size:52px; color:#7B1FA2; margin:15px 0;'>Smadzenes <span style=\"color:#9C27B0;\">labi strādā</span>! 🧠✨</h1><p style='font-size:28px; color:#5D4037; max-width:700px; margin:0 auto; line-height:1.6;'>Ar enerģiju un vitamīniem tev ir <strong style=\"color:#7B1FA2;\">viegli mācīties</strong>!<br>Tu lasi, raksti un rēķini lieliski!</p><div style='margin-top:35px; font-size:55px; display:flex; justify-content:center; gap:15px;'><span style='animation: lightbulb 2s infinite 0s;'>💡</span><span style='animation: write 1.5s infinite 0.3s;'>✏️</span><span style='animation: lightbulb 2s infinite 0.6s;'>📖</span><span style='animation: write 1.5s infinite 0.9s;'>🔢</span><span style='animation: lightbulb 2s infinite 1.2s;'>⭐</span></div></div>"
+          }
+        },
+        {
+          "template": "blank",
+          "data": {
+            "html": "<div style='text-align:center; padding:60px 40px;'><style>@keyframes twinkle{0%,100%{opacity:0.3;transform:scale(0.8)}50%{opacity:1;transform:scale(1.2)}} @keyframes sleep{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-5px) rotate(5deg)}} @keyframes lampOff{0%{opacity:1;filter:brightness(1)}100%{opacity:0.3;filter:brightness(0.3)}}</style><div style='background:linear-gradient(180deg,#0D1B2A 0%,#1B2838 50%,#1A237E 100%); border-radius:30px; padding:60px 40px; max-width:900px; margin:0 auto;'><div style='font-size:160px; margin-bottom:20px; animation: sleep 4s ease-in-out infinite;'>😴</div><div style='font-size:40px; margin-bottom:20px;'><span style='animation: lampOff 3s ease-out forwards;'>💡</span> → <span>🌙</span></div><div style='background:rgba(255,255,255,0.1); display:inline-block; border-radius:50px; padding:8px 28px; font-weight:bold; color:#90CAF9; font-size:26px; margin-bottom:20px;'>7. solis</div><h1 style='font-size:52px; color:#BBDEFB; margin:15px 0;'>Laiks <span style=\"color:#90CAF9;\">gulēt</span>! 🌙</h1><p style='font-size:28px; color:#90CAF9; max-width:700px; margin:0 auto; line-height:1.6;'>Pēc mācībām bērns izslēdz lampu<br>un <strong style=\"color:#BBDEFB;\">saldi iemieg</strong>. Ar labu miegu rīt<br>būs vēl vairāk enerģijas!</p><div style='margin-top:30px; font-size:40px; display:flex; justify-content:center; gap:20px;'><span style='animation: twinkle 2s infinite 0s;'>⭐</span><span style='animation: twinkle 2s infinite 0.4s;'>✨</span><span style='animation: twinkle 2s infinite 0.8s;'>⭐</span><span style='animation: twinkle 2s infinite 1.2s;'>✨</span><span style='animation: twinkle 2s infinite 1.6s;'>⭐</span></div></div></div>"
+          }
+        },
+        {
+          "template": "title",
+          "data": {
+            "tagText": "Atkārtojums",
+            "tagColor": "green",
+            "title": "🌟 Saule ir mūsu <span class=\"accent\">labākā draudzene</span>! 🌟",
+            "subtitle": "☀️ → 🌱 → 💨 → 👦 → 😊 → 🧠 → 😴<br><br>Saule dod mums gaismu, enerģiju, vitamīnus<br>un labu garastāvokli!",
+            "orbColor": "accent"
+          }
+        }
+      ]
+    }
+  ]
+};
+buildPresentation(presentation);
+const engine=initEngine();engine.refresh();
+const media=initMedia();
+document.getElementById('btn-aspect')?.addEventListener('click',()=>cycleAspect(engine));
+document.getElementById('btn-mode')?.addEventListener('click',()=>togglePresMode(engine));
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey)return;if(e.key==='a'||e.key==='A'){e.preventDefault();cycleAspect(engine)}if(e.key==='m'||e.key==='M'){e.preventDefault();togglePresMode(engine)}});
+addEventListener('load',()=>engine.goTo(0));
+</script>
+</body>
+</html>
